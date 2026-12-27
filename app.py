@@ -45,7 +45,7 @@ def load_and_score_data():
     df['Auth_Raw'] = pd.to_numeric(df[col_auth], errors='coerce').fillna(-1) if col_auth else -1
     df['Business Sector'] = df[col_activity].fillna('Unknown').astype(str).str.strip() if col_activity else 'Unknown'
     df['RoC Office'] = df[col_roc].fillna('Unknown').astype(str).str.strip() if col_roc else 'Unknown'
-    df['Company Class'] = df[col_class].fillna('LLP/Other').astype(str).str.strip() if col_class else 'LLP/Other'
+    df['Company Class'] = df[col_class].fillna('Unknown').astype(str).str.strip() if col_class else 'Unknown'
 
     df['Is_Struck_Off'] = df['Status_Clean'].str.contains('strike|struck', na=False).astype(int)
     df['Is_Active'] = (df['Status_Clean'] == 'active').astype(int)
@@ -85,7 +85,7 @@ def load_and_score_data():
         if 0 <= row['Paidup_Raw'] <= 100000:
             reasons.append("Low paid-up capital (<= ₹1L)")
         elif row['Paidup_Raw'] == -1:
-            reasons.append("LLP / No share capital listed")
+            reasons.append("Paid-up capital not available")
         if row['Age (Yrs)'] >= 5:
             reasons.append(f"Mature age ({row['Age (Yrs)']} yrs)")
         return ", ".join(reasons) if reasons else "General profile match"
@@ -93,7 +93,7 @@ def load_and_score_data():
     # Hide real identities in the public demo
     active_df['Company'] = [f'Company #{i + 1}' for i in range(len(active_df))]
     active_df['Profile Facts'] = active_df.apply(explain_row, axis=1)
-    active_df['Paid-Up Capital (₹)'] = active_df['Paidup_Raw'].apply(lambda x: "N/A (LLP)" if x < 0 else f"₹{int(x):,}")
+    active_df['Paid-Up Capital (₹)'] = active_df['Paidup_Raw'].apply(lambda x: "Not available" if x < 0 else f"₹{int(x):,}")
     return train_df, active_df.sort_values(by='Resemblance Score', ascending=False), filepath, auc
 
 st.markdown("""
@@ -165,7 +165,10 @@ with tab1:
 
     display_cols = ['Company', 'Resemblance Score', 'Profile Facts',
                     'Paid-Up Capital (₹)', 'Age (Yrs)', 'Business Sector', 'RoC Office']
-    st.dataframe(filtered[display_cols].head(500), width="stretch", hide_index=True)
+    st.dataframe(
+        filtered[display_cols].head(500), width="stretch", hide_index=True,
+        column_config={"Resemblance Score": st.column_config.ProgressColumn(
+            "Resemblance Score", min_value=0, max_value=100, format="%.1f")})
 
 with tab2:
     st.subheader("Ask the Data (With Transparent Math)")
@@ -178,7 +181,7 @@ with tab2:
         "Or click a sample question:",
         [
             "Which business types have the most struck-off companies?",
-            "Which RoC office (Mumbai vs Pune) has the highest strike-off rate?",
+            "Which RoC office has the highest strike-off rate?",
             "What is the average age of struck-off companies vs active ones?",
             "How does paid-up capital affect strike-off rates?"
         ],
@@ -210,7 +213,7 @@ with tab2:
         summary = temp.groupby('Capital Bracket', observed=False).agg(Total=('CIN', 'count'), Struck_Off=('Is_Struck_Off', 'sum'))
         summary['Strike-Off Rate (%)'] = (summary['Struck_Off'] / summary['Total'] * 100).round(2)
         st.dataframe(summary, width="stretch")
-        st.info("Calculation: Filtered out LLPs (no share capital), bucketed Paidup Capital into 4 tiers, and divided Struck_Off / Total.")
+        st.info("Calculation: Excluded records with no capital value, bucketed Paidup Capital into 4 tiers, and divided Struck_Off / Total.")
 
     elif words & {'business', 'sector', 'sectors', 'industry', 'type', 'types'}:
         summary = all_df.groupby('Business Sector').agg(Total=('CIN', 'count'), Struck_Off=('Is_Struck_Off', 'sum'))
