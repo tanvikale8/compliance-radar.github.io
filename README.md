@@ -2,7 +2,7 @@
 
 Finds active companies whose profile resembles that of struck-off companies, to help decide whom to check first.
 
-**Live app:** https://tanvikale8appio-tm9meiuw997lgz7hnmbzu3.streamlit.app/
+**Live app:** https://compliance-radar-tanvi.streamlit.app/
 
 ## Data
 MCA Company Master Data from data.gov.in. This repository holds a random sample of 100,000 Maharashtra records with names and CINs removed. The app uses 95,253 Active or Struck Off records.
