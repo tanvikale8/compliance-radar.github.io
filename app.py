@@ -18,13 +18,6 @@ def find_col(df, keywords, exclude=None):
         if all(k in clean for k in keywords):
             return col
     return None
-st.markdown("""
-<style>
-[data-testid="stCaptionContainer"] p {font-size: 1.05rem; color: inherit;}
-[data-testid="stWidgetLabel"] p {font-size: 1rem;}
-button[data-baseweb="tab"] p {font-size: 1.05rem;}
-</style>
-""", unsafe_allow_html=True)
 @st.cache_data
 def load_and_score_data():
     filepath = "maharashtra.csv" if os.path.exists("maharashtra.csv") else "sample_maharashtra.csv"
@@ -103,8 +96,22 @@ def load_and_score_data():
     active_df['Paid-Up Capital (₹)'] = active_df['Paidup_Raw'].apply(lambda x: "N/A (LLP)" if x < 0 else f"₹{int(x):,}")
     return train_df, active_df.sort_values(by='Resemblance Score', ascending=False), filepath, auc
 
-st.title("📡 Compliance Lead Radar (Maharashtra)")
-st.caption("Prioritizing active businesses that structurally resemble struck-off MCA entities so compliance professionals know whom to help first.")
+st.markdown("""
+<style>
+.block-container {padding-top: 3.5rem;}
+.hero {background: linear-gradient(120deg,#0f2a43,#1d6f8f); color:#fff; padding:1.6rem 1.8rem; border-radius:16px; margin-bottom:1rem;}
+.hero h1 {color:#fff; margin:0; padding:0; font-size:clamp(1.6rem,4vw,2.5rem);}
+.hero p {margin:.5rem 0 0; font-size:1.1rem;}
+[data-testid="stMetric"] {border:1px solid rgba(128,128,128,.3); border-top:4px solid #1d6f8f; border-radius:12px; padding:.8rem 1rem;}
+[data-testid="stCaptionContainer"] p {font-size:1rem;}
+[data-testid="stWidgetLabel"] p {font-size:1rem;}
+button[data-baseweb="tab"] p {font-size:1.1rem;}
+</style>
+<div class="hero">
+<h1>📡 Compliance Lead Radar</h1>
+<p>Maharashtra · Find active companies whose profile resembles past strike-offs, so compliance professionals know whom to check first.</p>
+</div>
+""", unsafe_allow_html=True)
 
 try:
     all_df, leads_df, source_file, auc = load_and_score_data()
