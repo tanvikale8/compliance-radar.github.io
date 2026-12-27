@@ -99,16 +99,35 @@ def load_and_score_data():
 st.markdown("""
 <style>
 .block-container {padding-top: 3.5rem;}
-.hero {background: linear-gradient(120deg,#0f2a43,#1d6f8f); color:#fff; padding:1.6rem 1.8rem; border-radius:16px; margin-bottom:1rem;}
-.hero h1 {color:#fff; margin:0; padding:0; font-size:clamp(1.6rem,4vw,2.5rem);}
-.hero p {margin:.5rem 0 0; font-size:1.1rem;}
-[data-testid="stMetric"] {border:1px solid rgba(128,128,128,.3); border-top:4px solid #1d6f8f; border-radius:12px; padding:.8rem 1rem;}
-[data-testid="stCaptionContainer"] p {font-size:1rem;}
-[data-testid="stWidgetLabel"] p {font-size:1rem;}
-button[data-baseweb="tab"] p {font-size:1.1rem;}
+.hero {position:relative; overflow:hidden; color:#fff; padding:2rem; border-radius:20px; margin-bottom:1rem;
+ background:linear-gradient(120deg,#071426,#0b3b4a,#123a6b,#071426); background-size:300% 300%; animation:flow 10s ease infinite;}
+.hero h1 {color:#fff; margin:0; padding:0; font-size:clamp(1.7rem,4.5vw,3rem);}
+.hero h1 span {color:#2ee6c5;}
+.hero p {margin:.6rem 0 0; font-size:1.1rem; max-width:70%; color:#d7e8f2;}
+.radar {position:absolute; right:2rem; top:50%; width:130px; height:130px; margin-top:-65px; border-radius:50%;
+ border:2px solid #2ee6c5; background:repeating-radial-gradient(circle,transparent 0 20px,rgba(46,230,197,.35) 21px 22px);}
+.radar::before {content:""; position:absolute; inset:0; border-radius:50%;
+ background:conic-gradient(rgba(46,230,197,.8),transparent 25%); animation:sweep 3s linear infinite;}
+.radar::after {content:""; position:absolute; width:10px; height:10px; border-radius:50%; background:#ffb347;
+ left:70%; top:28%; animation:blink 1.5s infinite;}
+[data-testid="stMetric"] {background:linear-gradient(145deg,#0c1f38,#103a52); border-radius:16px; padding:1rem 1.2rem;
+ border-bottom:4px solid #2ee6c5; animation:rise .8s ease both; transition:transform .25s, box-shadow .25s;}
+[data-testid="stMetric"]:hover {transform:translateY(-6px); box-shadow:0 10px 25px rgba(46,230,197,.35);}
+[data-testid="stMetric"] * {color:#fff !important;}
+[data-testid="stMetricValue"] {color:#2ee6c5 !important;}
+[data-testid="stMetricValue"] * {color:#2ee6c5 !important;}
+button[data-baseweb="tab"] p {font-size:1.1rem; font-weight:600;}
+[data-testid="stCaptionContainer"] p, [data-testid="stWidgetLabel"] p {font-size:1rem;}
+@keyframes flow {0%,100% {background-position:0% 50%;} 50% {background-position:100% 50%;}}
+@keyframes sweep {to {transform:rotate(360deg);}}
+@keyframes blink {50% {opacity:.15;}}
+@keyframes rise {from {opacity:0; transform:translateY(20px);} to {opacity:1; transform:none;}}
+@media (max-width:640px) {.radar {display:none;} .hero p {max-width:100%;}}
+@media (prefers-reduced-motion:reduce) {* {animation:none !important;}}
 </style>
 <div class="hero">
-<h1>📡 Compliance Lead Radar</h1>
+<div class="radar"></div>
+<h1>Compliance <span>Lead Radar</span></h1>
 <p>Maharashtra · Find active companies whose profile resembles past strike-offs, so compliance professionals know whom to check first.</p>
 </div>
 """, unsafe_allow_html=True)
