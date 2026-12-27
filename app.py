@@ -18,7 +18,13 @@ def find_col(df, keywords, exclude=None):
         if all(k in clean for k in keywords):
             return col
     return None
-
+st.markdown("""
+<style>
+[data-testid="stCaptionContainer"] p {font-size: 1.05rem; color: inherit;}
+[data-testid="stWidgetLabel"] p {font-size: 1rem;}
+button[data-baseweb="tab"] p {font-size: 1.05rem;}
+</style>
+""", unsafe_allow_html=True)
 @st.cache_data
 def load_and_score_data():
     filepath = "maharashtra.csv" if os.path.exists("maharashtra.csv") else "sample_maharashtra.csv"
