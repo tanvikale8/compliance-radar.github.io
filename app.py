@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import OrdinalEncoder
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, cross_val_predict, StratifiedKFold
 from sklearn.metrics import roc_auc_score
 
 st.set_page_config(page_title="Compliance Lead Radar", page_icon="📡", layout="wide")
@@ -69,11 +69,10 @@ def load_and_score_data():
     auc = roc_auc_score(y_te, model.predict_proba(X_te)[:, 1])
 
     active_df = train_df[train_df['Is_Active'] == 1].copy()
-    X_active = np.hstack([
-        active_df[['Age (Yrs)', 'Paidup_Raw', 'Auth_Raw']].values,
-        encoder.transform(active_df[cat_cols])
-    ])
-    active_df['Resemblance Score'] = (model.predict_proba(X_active)[:, 1] * 100).round(1)
+    # Each company is scored by a model that did not train on it (5-fold cross-validation).
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    unseen = cross_val_predict(model, X, y, cv=folds, method='predict_proba')[:, 1]
+    active_df['Resemblance Score'] = (unseen[(train_df['Is_Active'] == 1).values] * 100).round(1)
 
     ind_rates = train_df.groupby('Business Sector')['Is_Struck_Off'].mean().to_dict()
     avg_rate = train_df['Is_Struck_Off'].mean()
@@ -165,6 +164,8 @@ with tab1:
 
     display_cols = ['Company', 'Resemblance Score', 'Profile Facts',
                     'Paid-Up Capital (₹)', 'Age (Yrs)', 'Business Sector', 'RoC Office']
+    st.caption(f"Showing top {min(len(filtered), 500):,} of {len(filtered):,} matches, highest score first. "
+               "Profile Facts are simple rules about each company, not the model's reasoning.")
     st.dataframe(
         filtered[display_cols].head(500), width="stretch", hide_index=True,
         column_config={"Resemblance Score": st.column_config.ProgressColumn(
@@ -172,7 +173,7 @@ with tab1:
 
 with tab2:
     st.subheader("Ask the Data (With Transparent Math)")
-    st.caption("Answers four topics by keyword: sector, RoC office, age and capital. Clear the text box to use the buttons.")
+    st.caption("Answers four topics by keyword: sector, RoC office, age and capital. One topic per question. Clear the text box to use the buttons.")
     user_q = st.text_input(
         "Type a question about Maharashtra companies:",
         placeholder="e.g., Which business types have the most struck-off companies? OR Compare Mumbai vs Pune"
@@ -191,19 +192,19 @@ with tab2:
 
     words = set(re.findall(r'[a-z]+', active_query))  # whole words only
 
-    if words & {'roc', 'mumbai', 'pune', 'city', 'office'}:
+    if words & {'roc', 'rocs', 'mumbai', 'pune', 'city', 'cities', 'office', 'offices'}:
         summary = all_df.groupby('RoC Office').agg(Total=('CIN', 'count'), Struck_Off=('Is_Struck_Off', 'sum'))
         summary['Strike-Off Rate (%)'] = (summary['Struck_Off'] / summary['Total'] * 100).round(2)
         st.dataframe(summary.sort_values(by='Strike-Off Rate (%)', ascending=False), width="stretch")
         st.info("Calculation: Grouped all records by Company ROCcode, counted total entities (COUNT), summed Strike Off statuses (SUM), and computed (Struck_Off / Total) * 100.")
 
-    elif words & {'age', 'old', 'older', 'year', 'years'}:
+    elif words & {'age', 'ages', 'old', 'older', 'year', 'years'}:
         summary = all_df.groupby('Is_Struck_Off')['Age (Yrs)'].agg(['count', 'mean', 'median']).round(1)
         summary.index = ['Active Entities', 'Struck-Off Entities']
         st.dataframe(summary, width="stretch")
         st.info("Calculation: Computed Age = (Reference Date - Registration Date) / 365.25, then calculated group mean and median.")
 
-    elif words & {'capital', 'money', 'paid', 'fund'}:
+    elif words & {'capital', 'capitals', 'money', 'paid', 'fund', 'funds'}:
         temp = all_df[all_df['Paidup_Raw'] >= 0].copy()
         temp['Capital Bracket'] = pd.cut(
             temp['Paidup_Raw'],
@@ -215,7 +216,7 @@ with tab2:
         st.dataframe(summary, width="stretch")
         st.info("Calculation: Excluded records with no capital value, bucketed Paidup Capital into 4 tiers, and divided Struck_Off / Total.")
 
-    elif words & {'business', 'sector', 'sectors', 'industry', 'type', 'types'}:
+    elif words & {'business', 'businesses', 'sector', 'sectors', 'industry', 'industries', 'type', 'types'}:
         summary = all_df.groupby('Business Sector').agg(Total=('CIN', 'count'), Struck_Off=('Is_Struck_Off', 'sum'))
         summary['Strike-Off Rate (%)'] = (summary['Struck_Off'] / summary['Total'] * 100).round(2)
         st.dataframe(summary.sort_values(by='Struck_Off', ascending=False).head(12), width="stretch")
@@ -230,5 +231,6 @@ with tab3:
     st.markdown("2. **Missing Annual Filing History:** Public MCA master data on `data.gov.in` excludes actual filing logs (such as AOC-4 or MGT-7 submission dates).")
 
     st.markdown("3. **Age bias:** Age is counted up to today, not up to the strike-off date, and older companies have had more time to be struck off. This can inflate the score.")
+    st.markdown(f"   Age alone gives a ROC AUC of {roc_auc_score(all_df['Is_Struck_Off'], all_df['Age (Yrs)']):.2f}, compared with {auc:.2f} for the model.")
     st.markdown("4. **One snapshot, one state:** The model cannot predict when or whether a company will be struck off.")
     st.markdown("5. **Sample limits:** At most 150,000 random records are used. Scores are not probabilities.")
